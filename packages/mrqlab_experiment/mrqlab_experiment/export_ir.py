@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from .executable_sequence import AdcWindow, ExecutableSequenceIR
 
@@ -19,7 +20,12 @@ class ExportState(StrEnum):
 
 
 class ExportModel(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid")
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+
+
+def _finite(values: tuple[float, ...], label: str) -> None:
+    if not all(math.isfinite(value) for value in values):
+        raise ValueError(f"{label} samples must be finite")
 
 
 class ExportShape(ExportModel):
@@ -28,17 +34,43 @@ class ExportShape(ExportModel):
     axis: Literal["rf", "gx", "gy", "gz"] = "rf"
     samples: tuple[float, ...]
     phase: tuple[float, ...] = ()
-    raster_s: float
+    raster_s: float = Field(gt=0)
     carrier_offset_hz: float = 0.0
+
+    @model_validator(mode="after")
+    def consistent_kind_and_samples(self):
+        _finite(self.samples, "shape")
+        _finite(self.phase, "shape phase")
+        if not self.samples:
+            raise ValueError("export shape requires at least one sample")
+        if self.kind == "rf":
+            if self.axis != "rf":
+                raise ValueError(f"an rf shape must use the rf axis, got {self.axis!r}")
+            if len(self.phase) != len(self.samples):
+                raise ValueError("rf shape phase and sample counts must match")
+        else:
+            if self.axis == "rf":
+                raise ValueError("a gradient shape must name a gradient axis")
+            if self.phase:
+                raise ValueError("a gradient shape carries no rf phase samples")
+        return self
 
 
 class ExportBlock(ExportModel):
     id: str
-    start_s: float
-    duration_s: float
+    start_s: float = Field(ge=0)
+    duration_s: float = Field(gt=0)
     rf_shape_id: str | None = None
     gradient_shape_ids: tuple[str, ...] = ()
     adc: AdcWindow | None = None
+
+    @model_validator(mode="after")
+    def adc_within_block_duration(self):
+        if self.adc is not None:
+            adc_end = self.adc.delay_s + self.adc.dwell_s * self.adc.sample_count
+            if adc_end > self.duration_s:
+                raise ValueError("ADC window extends past the block duration")
+        return self
 
 
 class ExportIR(ExportModel):
@@ -48,6 +80,42 @@ class ExportIR(ExportModel):
     duration_s: float = Field(gt=0)
     shapes: tuple[ExportShape, ...]
     blocks: tuple[ExportBlock, ...]
+
+    @model_validator(mode="after")
+    def consistent_shape_references(self):
+        by_id = {}
+        for shape in self.shapes:
+            if shape.id in by_id:
+                raise ValueError(f"duplicate shape id {shape.id!r}")
+            by_id[shape.id] = shape
+        for block in self.blocks:
+            if block.start_s + block.duration_s > self.duration_s:
+                raise ValueError(
+                    f"block {block.id!r} extends past the sequence duration"
+                )
+            if block.rf_shape_id is not None:
+                shape = by_id.get(block.rf_shape_id)
+                if shape is None:
+                    raise ValueError(f"unknown shape {block.rf_shape_id!r}")
+                if shape.kind != "rf":
+                    raise ValueError(
+                        f"rf reference {block.rf_shape_id!r} is not an rf kind shape"
+                    )
+            axes = set()
+            for shape_id in block.gradient_shape_ids:
+                shape = by_id.get(shape_id)
+                if shape is None:
+                    raise ValueError(f"unknown shape {shape_id!r}")
+                if shape.kind != "gradient":
+                    raise ValueError(
+                        f"gradient reference {shape_id!r} is not a gradient kind shape"
+                    )
+                if shape.axis in axes:
+                    raise ValueError(
+                        f"block {block.id!r} drives axis {shape.axis!r} twice"
+                    )
+                axes.add(shape.axis)
+        return self
 
 
 class ExportAssessment(ExportModel):
