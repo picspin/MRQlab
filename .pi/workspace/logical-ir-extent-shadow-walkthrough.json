@@ -1,0 +1,32 @@
+{
+  "walkthrough": "logical-IR declared-envelope contract",
+  "steps": [
+    {
+      "step": "author logical IR",
+      "accepted": true,
+      "blocks": ["excite", "readout"]
+    },
+    {
+      "step": "lower_sequence",
+      "accepted": true,
+      "executable_duration_s": 0.00004,
+      "blocks": ["excite", "readout"]
+    },
+    {
+      "step": "build_export_ir + JSON roundtrip",
+      "accepted": true,
+      "shapes": 2,
+      "blocks": 2
+    },
+    {
+      "step": "same content, duration_s=1e-6",
+      "rejected_at_model": true,
+      "error": "Value error, logical block 'excite' content exceeds the sequence duration"
+    },
+    {
+      "step": "transported JSON overflow",
+      "rejected_at_model": true,
+      "error": "Value error, logical block 'rf' content exceeds the sequence duration"
+    }
+  ]
+}
