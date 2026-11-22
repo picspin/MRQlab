@@ -1,18 +1,19 @@
 # Executable/export IR boundary contract
 
-Starting anchor: `ec3355f` (`codex/pr67-aligned`), branch
-`feat/mini-b-executable-sequence-export`. Bounded Milestone B continuation slices
-on the boundaries named as not-yet-covered in
-[B/C continuation](milestone-bc-continuation.md). Teaching/research software
+Starting anchor: `ec3355f` (`codex/pr67-aligned`); this continuation branch is
+`feat/mini-b-logical-extent` and includes the preceding executable/export and
+strict-numeric slices. Bounded Milestone B continuation slices cover the
+boundaries named as not-yet-covered in [B/C continuation](milestone-bc-continuation.md). Teaching/research software
 only; no scanner waveform execution, no clinical quality claim, and
 `HARDWARE_REVIEW_REQUIRED` remains an open review gate, not an authorization.
 
 `lower_sequence` is the only producer of an executable IR, and it validates
 unique ids, in-duration blocks, same-channel collisions, off-raster rasters,
-over-limit slew and the RF/ADC guard before returning. The two serializable
-boundaries around it — the executable IR and the export IR — could be
-constructed or deserialized directly and therefore bypassed those checks. Both
-now enforce the invariants on the model itself.
+over-limit slew and the RF/ADC guard before returning. Every serializable
+boundary on the B-line path — logical, executable, and export IR — can also be
+constructed or deserialized directly. Each therefore enforces its own
+representation-level invariants on the model itself rather than relying on a
+later producer or consumer to catch malformed transport input.
 
 ## Slice 1 — export IR (`export_ir.py`)
 
@@ -50,6 +51,26 @@ to `ExecutableSequenceIR`: a transported export JSON otherwise bypassed the
 executable boundary. `build_export_ir` output for a real lowered sequence
 continues to validate and assess as before; no producer-side behavior changed.
 
+## Slice 3 — logical IR (`executable_sequence.py`)
+
+`LogicalSequenceIR` is the author-facing, serializable first boundary in the B
+path. It previously checked only duplicate block ids, so a direct construction
+or transported JSON mapping could carry a block whose authored RF waveform,
+gradient waveform, ADC window, or even start time extended beyond the declared
+sequence duration. The object would persist as apparently valid until a later
+call to `lower_sequence` rejected it.
+
+| Model | Rejected |
+|---|---|
+| `LogicalSequenceIR` | duplicate block ids; RF, gradient, or ADC content ending after `duration_s`; a content-bearing block whose start is already after `duration_s` |
+
+The validator uses Decimal arithmetic over authored content (`start + samples *
+raster`, or `start + ADC delay + dwell * count`) and accepts an endpoint exactly
+at `duration_s`. It deliberately does **not** apply profile-dependent lowering
+rules: raster quantization, ADC dead time, RF dead/ringdown guard,
+amplitude/slew limits, and post-quantization collisions remain
+`lower_sequence(profile)` responsibilities.
+
 ## Verification
 
 - Slice 1 adds five cases to `tests/experiment/test_export_ir.py` (non-finite
@@ -66,24 +87,45 @@ continues to validate and assess as before; no producer-side behavior changed.
   collisions; an exact-adjacency Hypothesis property; frozen legacy-layout
   differential evidence; and a real executable-to-export-to-JSON shadow
   walkthrough.
+- The logical-envelope follow-up adds
+  `tests/experiment/test_logical_ir_extent_contract.py`: parametrized
+  RF/gradient/ADC/start-time overflow regressions; JSON-mapping transport
+  rejection; exact-boundary and parallel-axis acceptance; a Hypothesis property
+  for `start + samples*raster <= duration`; frozen pre-hardening differential
+  evidence; and a logical-to-executable-to-export shadow walkthrough.
 
 | Check | Result |
 |---|---|
-| Focused sequence/lowering/export/family set | **102 passed** (`test_sequence_lowering.py`, `test_executable_sequence_contract.py`, `test_export_ir.py`, `test_sequence_family_e2e.py`) |
-| Full source-bound Python suite | **1201 passed, 15 skipped**, one Starlette/httpx deprecation warning |
+| Focused logical/lowering/executable/export/family set | **145 passed** (`scripts/verify_logical_ir_extent.sh`) |
+| Full source-bound Python suite | **1244 passed, 15 skipped**, one Starlette/httpx deprecation warning |
 
-The full run used
+The focused and full runs use
 `PYTHONPATH=packages/sequence-ir:packages/physics:packages/recon:packages/mrqlab_experiment:services/api:services/local_agent`
-with `pytest -q -p no:cacheprovider`. No frontend files changed in either slice,
-so frontend tests and the build were not rerun.
+with `pytest -q -p no:cacheprovider`. No frontend files changed in the logical
+slice, so frontend tests and the build were not rerun.
 
-These are local results, not CI or scanner validation. The verification
-framework for the follow-up uses the branch's existing Hypothesis dependency and
-focused verifier, the shared staged-diff pre-commit workflow on the aligned
-Milestone A branch, and the existing SubagentStop/`regular.md` review path. This
-is the first observed export-layout propagation gap, so it does not add a new
-regular rule under the two-occurrence threshold.
+### Verify loop and pre-commit smoke
 
-Remaining boundary work includes a real vendor format (for example Pulseq) adapter, continuous gradient
-ramps, RF power/SAR, and independent hardware review; neither slice adds a Pulseq
-adapter (asserted by an existing test) and neither makes a scanner claim.
+`scripts/verify_logical_ir_extent.sh` is the source-bound focused verifier for
+this slice and completed successfully. The shared staged-diff pre-commit
+framework is intentionally owned by the aligned Milestone A branch:
+`.githooks/pre-commit` invokes `scripts/check_staged.py`, whose isolated smoke
+test exercises the actual staged-diff hook and reports the experiment-contract
+review prompt for sequence/experiment changes. It is a checklist, not a test
+runner; this slice separately runs `scripts/verify_logical_ir_extent.sh`. This
+branch supplies no competing hook file, keeping the B and A branches composable.
+The project Claude hooks retain the edit-time checks and SubagentStop
+`regular.md` review path.
+
+### Diff-triggered checklist decision
+
+This is the first observed logical-envelope propagation gap, so it does not add
+a separate `regular.md` rule under the user-directed two-occurrence threshold.
+The existing R3 strict-numeric rule remains applicable and was inspected through
+the existing SubagentStop review mechanism; this slice contains no new numeric
+coercion path.
+
+These are local results, not CI or scanner validation. Remaining boundary work
+includes a real vendor format (for example Pulseq) adapter, continuous gradient
+ramps, RF power/SAR, and independent hardware review; neither slice adds a
+Pulseq adapter (asserted by an existing test) and neither makes a scanner claim.

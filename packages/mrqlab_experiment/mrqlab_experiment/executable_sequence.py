@@ -119,6 +119,45 @@ class LogicalSequenceIR(SequenceModel):
             raise ValueError("logical block ids must be unique")
         return self
 
+    @model_validator(mode="after")
+    def authored_content_within_duration(self):
+        """Keep authored content inside the declared logical envelope.
+
+        A ``LogicalSequenceIR`` can be constructed or deserialized without
+        passing through ``lower_sequence``, so the model itself must reject a
+        block whose authored RF, gradient, or ADC content — or start time —
+        ends past ``duration_s``. This is the same transport-boundary bypass the
+        executable and export IR models already close. Only authored content is
+        considered here: profile-dependent effects such as raster quantization,
+        ADC dead time, the RF dead/ringdown guard, amplitude/slew limits, and
+        post-quantization collisions remain ``lower_sequence(profile)``
+        responsibilities and are deliberately not folded into this model.
+        """
+        duration = Decimal(str(self.duration_s))
+        for block in self.blocks:
+            start = Decimal(str(block.start_s))
+            ends = [start]
+            if block.rf is not None:
+                ends.append(
+                    start + len(block.rf.samples_ut) * Decimal(str(block.rf.raster_s))
+                )
+            for gradient in block.gradients:
+                ends.append(
+                    start
+                    + len(gradient.samples_mt_m) * Decimal(str(gradient.raster_s))
+                )
+            if block.adc is not None:
+                ends.append(
+                    start
+                    + Decimal(str(block.adc.delay_s))
+                    + Decimal(str(block.adc.dwell_s)) * block.adc.sample_count
+                )
+            if max(ends) > duration:
+                raise ValueError(
+                    f"logical block {block.id!r} content exceeds the sequence duration"
+                )
+        return self
+
 
 class ExecutableBlock(SequenceModel):
     id: str
