@@ -26,7 +26,7 @@ still report `SIMULATION_VALID / IR_VALID / EXPORTABLE`.
 | `ExportModel` (base) | non-finite floats in every field (`allow_inf_nan=False`) |
 | `ExportShape` | empty sample list; non-finite samples or phase; `rf` shape on a gradient axis; `gradient` shape on the `rf` axis; rf phase/sample count mismatch; phase samples on a gradient shape; `raster_s <= 0` |
 | `ExportBlock` | negative `start_s`; `duration_s <= 0`; ADC window (`delay_s + dwell_s*sample_count`) past the block duration |
-| `ExportIR` | duplicate shape ids; a block ending past `duration_s`; a reference to an unknown shape; an `rf_shape_id` resolving to a gradient shape (or vice versa); a block driving the same gradient axis twice |
+| `ExportIR` | duplicate shape or block ids; a block ending past `duration_s`; a reference to an unknown shape; an `rf_shape_id` resolving to a gradient shape (or vice versa); a block driving the same gradient axis twice; referenced RF/gradient waveform content outlasting its block; overlapping same-channel RF, same-axis gradient, or ADC intervals across blocks |
 
 ## Slice 2 — executable IR (`executable_sequence.py`)
 
@@ -44,9 +44,11 @@ logical block's duplicate-axis guard, and `start_s`/`duration_s` were unbounded.
 Both slices use the same convention as `lower_sequence`: half-open **Decimal**
 intervals, so exactly adjacent same-channel events and concurrent distinct
 gradient axes pass, and a float sum such as three 10 us samples ending at 30 us
-meeting a 30 us block start is not falsely rejected. `build_export_ir` output
-for a real lowered sequence continues to validate and assess as before; no
-producer-side behavior changed.
+meeting a 30 us block start is not falsely rejected. The follow-up applies that
+same content-extent and channel-collision rule to `ExportIR`, rather than merely
+to `ExecutableSequenceIR`: a transported export JSON otherwise bypassed the
+executable boundary. `build_export_ir` output for a real lowered sequence
+continues to validate and assess as before; no producer-side behavior changed.
 
 ## Verification
 
@@ -59,6 +61,11 @@ producer-side behavior changed.
   (block-internal geometry; duplicate ids and out-of-duration blocks; a
   parametrized RF/gradient/ADC overlap; and an acceptance case for adjacent
   same-channel events plus parallel axes with a JSON round-trip).
+- The export-layout follow-up adds `tests/experiment/test_export_ir_layout_contract.py`:
+  referenced RF/gradient extent rejection; parametrized RF/gradient/ADC
+  collisions; an exact-adjacency Hypothesis property; frozen legacy-layout
+  differential evidence; and a real executable-to-export-to-JSON shadow
+  walkthrough.
 
 | Check | Result |
 |---|---|
@@ -70,7 +77,13 @@ The full run used
 with `pytest -q -p no:cacheprovider`. No frontend files changed in either slice,
 so frontend tests and the build were not rerun.
 
-These are local results, not CI or scanner validation. Remaining boundary work
-includes a real vendor format (for example Pulseq) adapter, continuous gradient
+These are local results, not CI or scanner validation. The verification
+framework for the follow-up uses the branch's existing Hypothesis dependency and
+focused verifier, the shared staged-diff pre-commit workflow on the aligned
+Milestone A branch, and the existing SubagentStop/`regular.md` review path. This
+is the first observed export-layout propagation gap, so it does not add a new
+regular rule under the two-occurrence threshold.
+
+Remaining boundary work includes a real vendor format (for example Pulseq) adapter, continuous gradient
 ramps, RF power/SAR, and independent hardware review; neither slice adds a Pulseq
 adapter (asserted by an existing test) and neither makes a scanner claim.

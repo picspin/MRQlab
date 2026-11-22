@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any, Literal, get_args, get_origin
 
@@ -116,16 +117,28 @@ class ExportIR(ExportModel):
 
     @model_validator(mode="after")
     def consistent_shape_references(self):
+        """Validate transport-side content extents and physical-channel layout.
+
+        An ExportIR can be built from JSON rather than ``build_export_ir``. Its
+        referenced shapes must therefore fit each block and retain the lowered
+        executable IR's same-channel half-open Decimal collision rule.
+        """
         by_id = {}
         for shape in self.shapes:
             if shape.id in by_id:
                 raise ValueError(f"duplicate shape id {shape.id!r}")
             by_id[shape.id] = shape
+        block_ids = [block.id for block in self.blocks]
+        if len(block_ids) != len(set(block_ids)):
+            raise ValueError("unique block ids are required")
+        channels: dict[str, list[tuple[Decimal, Decimal, str]]] = {}
         for block in self.blocks:
             if block.start_s + block.duration_s > self.duration_s:
                 raise ValueError(
                     f"block {block.id!r} extends past the sequence duration"
                 )
+            start = Decimal(str(block.start_s))
+            duration = Decimal(str(block.duration_s))
             if block.rf_shape_id is not None:
                 shape = by_id.get(block.rf_shape_id)
                 if shape is None:
@@ -134,6 +147,10 @@ class ExportIR(ExportModel):
                     raise ValueError(
                         f"rf reference {block.rf_shape_id!r} is not an rf kind shape"
                     )
+                end = Decimal(len(shape.samples)) * Decimal(str(shape.raster_s))
+                if end > duration:
+                    raise ValueError("RF shape exceeds the block duration")
+                channels.setdefault("rf", []).append((start, start + end, block.id))
             axes = set()
             for shape_id in block.gradient_shape_ids:
                 shape = by_id.get(shape_id)
@@ -148,6 +165,24 @@ class ExportIR(ExportModel):
                         f"block {block.id!r} drives axis {shape.axis!r} twice"
                     )
                 axes.add(shape.axis)
+                end = Decimal(len(shape.samples)) * Decimal(str(shape.raster_s))
+                if end > duration:
+                    raise ValueError("gradient shape exceeds the block duration")
+                channels.setdefault(shape.axis, []).append((start, start + end, block.id))
+            if block.adc is not None:
+                adc_start = start + Decimal(str(block.adc.delay_s))
+                adc_end = adc_start + Decimal(str(block.adc.dwell_s)) * block.adc.sample_count
+                channels.setdefault("adc", []).append((adc_start, adc_end, block.id))
+        for channel, intervals in channels.items():
+            intervals.sort(key=lambda item: (item[0], item[1], item[2]))
+            for (_, previous_end, previous_id), (start, _, block_id) in zip(
+                intervals, intervals[1:]
+            ):
+                if start < previous_end:
+                    raise ValueError(
+                        f"overlapping {channel} channel in blocks "
+                        f"{previous_id!r} and {block_id!r}"
+                    )
         return self
 
 
