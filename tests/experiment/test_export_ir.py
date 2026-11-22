@@ -130,7 +130,7 @@ def test_export_ir_rejects_dangling_duplicate_and_mismatched_shape_references():
         ExportIR(
             source_logical_sequence_id="x", scanner_profile="p", duration_s=0.01,
             shapes=(_gradient_shape("g"),),
-            blocks=(ExportBlock(id="b", start_s=0, duration_s=1e-6, gradient_shape_ids=("g", "g")),),
+            blocks=(ExportBlock(id="b", start_s=0, duration_s=20e-6, gradient_shape_ids=("g", "g")),),
         )
 
 
@@ -163,7 +163,7 @@ def test_export_ir_accepts_a_valid_reference_and_still_assesses_exportable():
     export_ir = ExportIR(
         source_logical_sequence_id="x", scanner_profile="p", duration_s=0.01,
         shapes=(_rf_shape("rf"), _gradient_shape("gx")),
-        blocks=(ExportBlock(id="b", start_s=0, duration_s=1e-6, rf_shape_id="rf", gradient_shape_ids=("gx",)),),
+        blocks=(ExportBlock(id="b", start_s=0, duration_s=20e-6, rf_shape_id="rf", gradient_shape_ids=("gx",)),),
     )
     assert assess_export(export_ir, target_profile_valid=False).states == (
         ExportState.SIMULATION_VALID,
