@@ -121,9 +121,9 @@ The project Claude hooks retain the edit-time checks and SubagentStop
 
 This is the first observed logical-envelope propagation gap, so it does not add
 a separate `regular.md` rule under the user-directed two-occurrence threshold.
-The existing R3 strict-numeric rule remains applicable and was inspected through
-the existing SubagentStop review mechanism; this slice contains no new numeric
-coercion path.
+The existing R3 strict-numeric rule concerns a separate numeric-coercion path;
+this slice introduces none and leaves the existing SubagentStop/`regular.md`
+review mechanism unchanged.
 
 These are local results, not CI or scanner validation. Remaining boundary work
 includes a real vendor format (for example Pulseq) adapter, continuous gradient
