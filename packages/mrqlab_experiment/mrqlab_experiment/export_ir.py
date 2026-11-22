@@ -4,7 +4,7 @@ import hashlib
 import json
 import math
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -21,6 +21,39 @@ class ExportState(StrEnum):
 
 class ExportModel(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+
+    @model_validator(mode="before")
+    @classmethod
+    def reject_boolean_numbers(cls, data: Any) -> Any:
+        """Reject JSON booleans before Pydantic can coerce them to 0/1.
+
+        Export IR is a serializable physical boundary. Scalar timing values and
+        sample arrays must preserve the same representation contract as the
+        executable IR rather than treating JSON ``true`` as a physical value.
+        """
+        if isinstance(data, dict):
+            for name, field in cls.model_fields.items():
+                if name in data and _numeric_field(field.annotation) and _contains_boolean(data[name]):
+                    raise ValueError(f"{name} must be a number, not a boolean")
+        return data
+
+
+def _numeric_field(annotation: Any) -> bool:
+    if annotation in (float, int):
+        return True
+    origin = get_origin(annotation)
+    if origin is tuple:
+        args = get_args(annotation)
+        return bool(args) and args[0] in (float, int)
+    return False
+
+
+def _contains_boolean(value: Any) -> bool:
+    if isinstance(value, bool):
+        return True
+    if isinstance(value, (list, tuple)):
+        return any(_contains_boolean(item) for item in value)
+    return False
 
 
 def _finite(values: tuple[float, ...], label: str) -> None:
