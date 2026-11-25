@@ -1,0 +1,39 @@
+{
+  "walkthrough": "lower_sequence five profile rules",
+  "steps": [
+    {
+      "step": "lower valid sequence",
+      "accepted": true,
+      "blocks": ["excite", "readout", "grad"],
+      "duration_s": 0.01,
+      "adjustments": []
+    },
+    {
+      "step": "rule1 raster quantization",
+      "authored_s": 1.4e-05,
+      "quantized_s": 1e-05,
+      "adjustment": "gx.start_s: 1.4e-05 -> 1e-05"
+    },
+    {
+      "step": "rule2 adc dead time",
+      "window_s": 2e-06,
+      "block_duration_s": 1.2e-05,
+      "adc_dead_time_s": 1e-05
+    },
+    {
+      "step": "rule3 rf guard",
+      "adc_at_guard_end_accepted": true,
+      "adc_one_tick_inside": "ADC acquisition overlaps with RF pulse, dead time, or ringdown"
+    },
+    {
+      "step": "rule4 limits",
+      "amp_at_limit_80": true,
+      "amp_over_limit": "gradient amplitude 80.0001 mT/m exceeds scanner limit 80 mT/m",
+      "slew_at_limit_200": true
+    },
+    {
+      "step": "rule5 post-quantization collision",
+      "two_starts_0_and_0.4us": "overlapping rf channel in blocks 'a' and 'b'"
+    }
+  ]
+}
