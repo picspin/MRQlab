@@ -1,5 +1,60 @@
 # Platform goal: verified anchors and remaining requirements
 
+## Milestone A constraint-check continuation (2026-11-25)
+
+Clinical search now offers an opt-in recipe-constraint check. For ideal TSE it
+compares the compiled echo spacing with authored bounds; all other recipe
+constraint measurements are explicitly unavailable. A failing or unavailable
+hard constraint excludes a candidate; soft outcomes are reported without
+excluding it. The default remains the existing RF-energy and repetition-duration
+proxy selection, and its result records that recipe checks were not enforced.
+The abdomen and heart recipes currently declare no constraints, so enabling the
+check for them does not establish clinical or hardware feasibility. Scan time,
+resolution, SAR, scanner safety, robustness scenarios, and broader multiobjective
+optimization remain unvalidated and incomplete. This does not establish scanner
+or clinical validation.
+
+## Milestone A continuation (2026-11-22)
+
+The user approved abdominal and heart additions to the two existing catalog
+entries and selected three audit areas for continued implementation. The new
+`abdomen_liver_relaxation_gre` and `heart_myocardium_blood_gre` bind authored
+tissue priors and named objectives to existing GRE execution and provenance.
+They are static relaxation teaching examples. Their `experiment_recipe_id`
+values identify the legacy preset used as an execution starting point, not
+the mechanism simulated; the protocol graph uses its own ID and neutral default
+physiology. They do not calculate Dixon water/fat separation, fat fraction, cardiac cine,
+motion, inflow, ventricular function, or measured clinical targets. Their
+empty constraint and robustness lists do not claim those checks have been run.
+The heart example's blood T1 of 1.6 s is inherited from an authored 1.5 T
+preset and has not been recalibrated for the 3 T profile.
+
+Clinical search now records the RF-energy and repetition-duration proxy limits
+alongside every search and rejects refocusing-angle edits on GRE, where they
+would not change the RF sequence, including a refocusing angle already present
+in the GRE baseline. The two limits are required fields in `ClinicalSearchResult`;
+older serialized results lacking them cannot be parsed as this model and must be
+rerun to recover the actual selection limits. The original two catalog recipes are checked
+against a frozen `337cd8a` serialized baseline. A validated linked Cartesian
+image can also be transformed back to its original acquisition-order complex
+signal samples; semantic editing remains the existing bounded TSE adapter.
+
+These are bounded advances in the selected clinical-to-simulation, constrained
+optimization, and linked image/signal areas, not closure of those broad audit
+requirements. General target translation and measured priors, full scan-time
+and physical safety constraints, cross-modality optimization and paired-control
+adapters, and clinician/agent usability evidence remain open. No scanner or
+clinical validation is claimed. Older two-entry statements below are historical.
+
+The A-line commit `337cd8a` is a direct descendant of the stacked PR base
+`ec3355f` and is included in this branch. Its finite-number change appears in
+the diff from that base because it is part of the branch, not a second copy of
+the same commit; the frozen catalog fixture was exported from that commit.
+
+**2026-11-11 status update:** The user authorized continuing Milestones B/C.
+Earlier parked-status statements below are historical. Both remain incomplete;
+see [B/C continuation](milestone-bc-continuation.md) for the current scope.
+
 This is the current project-facing status of the MRI pulse design/optimization
 platform. It records evidence, rather than redefining the goal around implemented
 models. The broader lab-to-clinical teaching/research platform goal remains active.
@@ -60,7 +115,7 @@ The original TSE worktree's unrelated `.DS_Store` was excluded from its commit.
 
 | Requirement | Current evidence | Status / missing evidence |
 |---|---|---|
-| RF/gradient orchestration matched to standard sequence schemes | SequenceIR, family templates/composition/lowering and finite research timelines exist; ideal TSE RF/timing/ky controls now share a bounded human/agent edit contract | General operation-level RF/physical-gradient control across paired imaging runners, uniform constraints and cross-engine equivalence remain incomplete; B/C stay parked |
+| RF/gradient orchestration matched to standard sequence schemes | SequenceIR, family templates/composition/lowering and finite research timelines exist; ideal TSE RF/timing/ky controls now share a bounded human/agent edit contract | General operation-level RF/physical-gradient control across paired imaging runners, uniform constraints and cross-engine equivalence remain incomplete; B/C are active but incomplete |
 | Tissue biophysics under intrinsic/extrinsic influence | Explicit static per-tissue concentration/relaxivity now reaches common Bloch/EPG, scoring and TSE; PGSE diffusion and liquid-water CEST parameter-binding checks pass | Legacy unitless `PhysiologyModel.contrast_agent_concentration` is rejected rather than ignored. Dynamic kinetics, agent-induced diffusion/exchange, spatial joint state, measured relaxivity/uncertainty and biological validation remain incomplete |
 | Doctor MR Image / Agent Signal Vector bidirectional reading and control | A complete complex TSE pair has units/axes/tissue bindings and an inverse-transform check; both use the same source-pinned parent-preserving semantic edits with actual browser/CLI replay | This is one declared ideal TSE adapter, not a universal cross-modality contract, real-anatomy validation or proven physician/LLM usability. General waveform control and multimodal state/optimization remain incomplete |
 | Clinical question → pulse/design → physical simulation | Twelve backend chains carry explicit research questions, design/timing parameters, physical provenance and scientific boundaries | Implemented for declared teaching chains with common question/context and execution-record stages; general clinical target translation, measurement bindings and calibrated priors remain incomplete |
