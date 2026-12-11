@@ -77,12 +77,16 @@ The v0.67 Control Bank overlays saturation B1, offset span, and pulsed duty cycl
 
 Frontend components author `LogicalSequenceIR`, never Pulseq. Lowering produces `ExecutableSequenceIR`, then adapter-neutral `ExportIR`; even `TARGET_PROFILE_VALID` always advances to `HARDWARE_REVIEW_REQUIRED`, never to a scanner-ready claim. A Pulseq adapter is a later separately reviewed wave.
 
-### Milestone C — Licensed Local Compute (active; incomplete)
+### Milestone C — Licensed Local Compute (complete, research scope)
 
 New `ExecutionProvider` jobs, CPU then optional GPU, with capability separate from execution-gateway entitlement.
 
+Completed contracts: `ExecutionProvider`, `ProviderDescriptor`, `CapabilitySet`, `JobHandle` (Task 11); the in-memory CPU `JobStore` and worker with atomic claim-versus-cancel (Task 12); `ProviderRegistry` and the fail-closed `local_gpu` seam (Task 13); the Ed25519 `LeaseVerifier`, `LeaseClaims`, `TrustedClock`, and `require_entitlement` (Task 14); `require_local_security` loopback, pairing, and CSRF checks with secret-free `GET /v1/capabilities` (Task 15); and the boundary tests and ARCHITECTURE section (Task 16).
+
+Declared limits: no running-job preemption, no persistent job storage, no key rotation, revocation, or proof-of-possession renewal, no production license service, no GPU numerical backend. The `cryptography>=46,<47` pin required by the plan's Task 14 approval gate is not yet recorded as human-approved; `pyproject.toml` carries `cryptography>=42`. Completion means the plan's code and tests are present, not scanner readiness, clinical validation, or a deployment license.
+
 The user authorized continuing B/C on 2026-11-11. This changes priority, not
-the evidence or deployment status: both remain incomplete research software.
+the evidence or deployment status.
 See [B/C continuation](research/milestone-bc-continuation.md) for the current
 scope, tests, and limitations. Historical reports describing B/C as parked record
 their status at the time and are not retroactive claims about this decision.
