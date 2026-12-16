@@ -39,5 +39,5 @@ def test_roadmap_locks_two_a_verticals_and_marks_b_and_c_active_incomplete():
     assert "Dixon / TOF / CEST research" in text
     assert "Milestone B — Executable Sequence (active; incomplete)" in text
     assert "Milestone C — Licensed Local Compute (complete, research scope)" in text
-    assert "not yet recorded as human-approved" in text
+    assert "approved the plan's Task 14 `cryptography>=46,<47` dependency gate" in text
     assert "HARDWARE_REVIEW_REQUIRED" in text

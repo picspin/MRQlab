@@ -83,7 +83,7 @@ New `ExecutionProvider` jobs, CPU then optional GPU, with capability separate fr
 
 Completed contracts: `ExecutionProvider`, `ProviderDescriptor`, `CapabilitySet`, `JobHandle` (Task 11); the in-memory CPU `JobStore` and worker with atomic claim-versus-cancel (Task 12); `ProviderRegistry` and the fail-closed `local_gpu` seam (Task 13); the Ed25519 `LeaseVerifier`, `LeaseClaims`, `TrustedClock`, and `require_entitlement` (Task 14); `require_local_security` loopback, pairing, and CSRF checks with secret-free `GET /v1/capabilities` (Task 15); and the boundary tests and ARCHITECTURE section (Task 16).
 
-Declared limits: no running-job preemption, no persistent job storage, no key rotation, revocation, or proof-of-possession renewal, no production license service, no GPU numerical backend. The `cryptography>=46,<47` pin required by the plan's Task 14 approval gate is not yet recorded as human-approved; `pyproject.toml` carries `cryptography>=42`. Completion means the plan's code and tests are present, not scanner readiness, clinical validation, or a deployment license.
+Declared limits: no running-job preemption, no persistent job storage, no key rotation, revocation, or proof-of-possession renewal, no production license service, no GPU numerical backend. The user approved the plan's Task 14 `cryptography>=46,<47` dependency gate on 2026-12-14; the production pin and lock metadata enforce that bound. Completion means the plan's code and tests are present, not scanner readiness, clinical validation, or a deployment license.
 
 The user authorized continuing B/C on 2026-11-11. This changes priority, not
 the evidence or deployment status.
