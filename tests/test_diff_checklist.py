@@ -39,6 +39,10 @@ def test_validation_tooling_has_its_own_guard_test():
     assert "tests/test_diff_checklist.py" in spec["tests"]
 
 
+def test_milestone_b_review_gate_is_validation_tooling():
+    assert "validation-tooling" in _names(["scripts/verify_milestone_b_review_gates.sh"])
+
+
 def test_invalid_diff_base_has_a_readable_error():
     with pytest.raises(SystemExit, match="cannot read does-not-exist..HEAD"):
         checklist.changed_paths("does-not-exist", "HEAD")
