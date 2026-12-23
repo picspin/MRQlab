@@ -78,11 +78,12 @@ SURFACES = {
         "checks": ["manual: confirm every claim in the doc matches the diff"],
     },
     "validation-tooling": {
-        "match": lambda p: p.startswith(("tools/validation/", ".githooks/")),
+        "match": lambda p: p.startswith(("tools/validation/", ".githooks/", "scripts/verify_milestone_b_review_gates")),
         "tests": ["tests/test_diff_checklist.py"],
         "checks": [
             "pytest tests/test_diff_checklist.py -q",
             "python tools/validation/shadow_walkthrough.py",
+            "bash scripts/verify_milestone_b_review_gates.sh",
         ],
     },
 }
